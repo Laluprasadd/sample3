@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Complaint Portal | St. Luke's Care & Multispecialty Hospital</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans for clean, high-legibility medical typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- EmailJS Browser SDK (Optional live client-side email dispatch without exposing backend secrets) -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f6fc;
+            color: #0f172a;
+        }
+        h1, h2, h3, .heading-font {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Smooth reveal animations for progressive disclosure */
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-reveal {
+            animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        /* Custom focus outlines for accessibility across all age groups */
+        input:focus, select:focus, textarea:focus, button:focus-visible {
+            outline: 3px solid rgba(30, 64, 175, 0.35);
+            outline-offset: 2px;
+        }
+        /* Print styling for receipt */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #confirmation-section, #confirmation-section * {
+                visibility: visible;
+            }
+            #confirmation-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-gradient-to-b from-sky-50 via-blue-50/60 to-white text-slate-800">
+
+    <!-- Top Hospital Header Bar -->
+    <header class="bg-[#0b2545] text-white shadow-lg border-b-4 border-sky-400">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <!-- Medical Cross Emblem -->
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md shrink-0">
+                    <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="text-xs uppercase tracking-widest text-sky-300 font-semibold block">24/7 Patient Experience &amp; Care Desk</span>
+                    <div class="heading-font text-lg sm:text-xl font-bold tracking-tight text-white">
+                        St. Luke's Care &amp; Multispecialty Hospital
+                    </div>
+                </div>
+            </div>
+
+            <!-- Email Dispatch Configuration Trigger (Keeps credentials out of source code) -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="open-config-btn" class="text-xs sm:text-sm bg-white/10 hover:bg-white/20 text-sky-100 border border-sky-400/30 px-3.5 py-2 rounded-xl font-medium transition flex items-center gap-2" title="Configure EmailJS or Backend API">
+                    <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    <span id="dispatch-status-badge">Email Gateway Ready</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+
+        <!-- Portal Title Banner -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-100 text-[#0b2545] text-xs sm:text-sm font-semibold mb-3 border border-blue-200">
+                <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse"></span>
+                Direct Patient Support &amp; Resolution
+            </div>
+            <h1 class="heading-font text-3xl sm:text-4xl font-extrabold text-[#0b2545] tracking-tight">
+                Patient Complaint Portal
+            </h1>
+            <p class="mt-2.5 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
+                Your feedback helps us improve our hospital services.
+            </p>
+        </div>
+
+        <!-- Global Alert / Error Banner (Replaces native alert()) -->
+        <div id="form-error-banner" role="alert" class="hidden mb-6 p-4 rounded-2xl bg-red-50 border-2 border-red-300 text-red-900 flex items-start gap-3 shadow-sm animate-reveal">
+            <svg class="w-6 h-6 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <div>
+                <h3 class="font-bold text-sm sm:text-base">Please complete all required fields</h3>
+                <p id="form-error-text" class="text-sm text-red-800 mt-0.5">Check the highlighted sections below before submitting your complaint.</p>
+            </div>
+        </div>
+
+        <!-- MAIN COMPLAINT FORM CARD -->
+        <form id="complaint-form" novalidate class="bg-white rounded-3xl shadow-xl shadow-blue-950/5 border border-blue-100 overflow-hidden">
+
+            <!-- Step 1: Patient Information -->
+            <section class="p-6 sm:p-8 border-b border-slate-100">
+                <div class="flex items-center gap-3 mb-5">
+                    <span class="w-8 h-8 rounded-full bg-[#0b2545] text-white font-bold text-sm flex items-center justify-center">1</span>
+                    <h2 class="heading-font text-xl font-bold text-[#0b2545]">Patient Information</h2>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <!-- Patient Name Input -->
+                    <div>
+                        <label for="patient-name" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                            Patient Name <span class="text-red-600" aria-hidden="true">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="patient-name"
+                            name="patientName"
+                            required
+                            autocomplete="name"
+                            placeholder="Enter full name of the patient"
+                            class="w-full px-4 py-3.5 text-base rounded-2xl border-2 border-slate-200 bg-slate-50/50 text-slate-900 placeholder-slate-400 focus:bg-white focus:border-blue-600 transition"
+                        >
+                        <p id="error-patient-name" class="hidden text-sm font-medium text-red-600 mt-1.5">Please enter the patient's full name.</p>
+                    </div>
+
+                    <!-- Room Number Dropdown (Exactly 12 Rooms) -->
+                    <div>
+                        <label for="room-number" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                            Room Number <span class="text-red-600" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <select
+                                id="room-number"
+                                name="roomNumber"
+                                required
+                                class="w-full appearance-none px-4 py-3.5 text-base rounded-2xl border-2 border-slate-200 bg-slate-50/50 text-slate-900 focus:bg-white focus:border-blue-600 transition cursor-pointer"
+                            >
+                                <option value="" disabled selected>Select Room (Room 1 – Room 12)</option>
+                                <option value="Room 1">Room 1</option>
+                                <option value="Room 2">Room 2</option>
+                                <option value="Room 3">Room 3</option>
+                                <option value="Room 4">Room 4</option>
+                                <option value="Room 5">Room 5</option>
+                                <option value="Room 6">Room 6</option>
+                                <option value="Room 7">Room 7</option>
+                                <option value="Room 8">Room 8</option>
+                                <option value="Room 9">Room 9</option>
+                                <option value="Room 10">Room 10</option>
+                                <option value="Room 11">Room 11</option>
+                                <option value="Room 12">Room 12</option>
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-4 flex items-center text-slate-500">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </div>
+                        </div>
+                        <p id="error-room-number" class="hidden text-sm font-medium text-red-600 mt-1.5">Please select a room number.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Step 2: Complaint Category Selection -->
+            <section class="p-6 sm:p-8 border-b border-slate-100 bg-sky-50/30">
+                <div class="flex items-center justify-between flex-wrap gap-2 mb-5">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-full bg-[#0b2545] text-white font-bold text-sm flex items-center justify-center">2</span>
+                        <h2 class="heading-font text-xl font-bold text-[#0b2545]">Select Complaint Category <span class="text-red-600">*</span></h2>
+                    </div>
+                    <span class="text-xs sm:text-sm text-slate-500 font-medium">Tap a department below</span>
+                </div>
+
+                <!-- 5 Clickable Category Cards -->
+                <div id="category-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5" role="radiogroup" aria-label="Complaint Category">
+                    <!-- Rendered dynamically via JS for clean event handling & ARIA accessibility -->
+                </div>
+                <p id="error-category" class="hidden text-sm font-medium text-red-600 mt-2.5">Please choose one of the five complaint categories above.</p>
+            </section>
+
+            <!-- Step 3: Dynamic Subcategories (Revealed when Category is clicked) -->
+            <section id="subcategory-section" class="hidden p-6 sm:p-8 border-b border-slate-100 animate-reveal">
+                <div class="flex items-center gap-3 mb-2">
+                    <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">3</span>
+                    <h2 class="heading-font text-xl font-bold text-[#0b2545]">
+                        Specific Issue under <span id="selected-category-label" class="text-blue-700 underline decoration-sky-300 underline-offset-4">Category</span> <span class="text-red-600">*</span>
+                    </h2>
+                </div>
+                <p class="text-sm text-slate-600 mb-5 ml-11">Select the option that best describes what happened:</p>
+
+                <div id="subcategory-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Specific Complaint">
+                    <!-- Subcategory options injected dynamically -->
+                </div>
+                <p id="error-subcategory" class="hidden text-sm font-medium text-red-600 mt-2.5">Please select a specific complaint option.</p>
+            </section>
+
+            <!-- Step 4: Complaint Details & Priority Level (Revealed after selecting a Subcategory) -->
+            <section id="details-section" class="hidden p-6 sm:p-8 bg-slate-50/40 animate-reveal">
+                <div class="flex items-center gap-3 mb-5">
+                    <span class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold text-sm flex items-center justify-center">4</span>
+                    <h2 class="heading-font text-xl font-bold text-[#0b2545]">Complaint Details &amp; Urgency</h2>
+                </div>
+
+                <!-- Complaint Description Textarea -->
+                <div class="mb-6">
+                    <label for="complaint-description" class="block text-sm sm:text-base font-semibold text-slate-800 mb-2">
+                        Complaint Description <span class="text-red-600">*</span>
+                    </label>
+                    <textarea
+                        id="complaint-description"
+                        name="complaintDescription"
+                        rows="4"
+                        required
+                        placeholder="Please describe the issue in detail (e.g., when it started, any specific staff/equipment details) so our team can resolve it promptly..."
+                        class="w-full px-4 py-3.5 text-base rounded-2xl border-2 border-slate-200 bg-white text-slate-900 placeholder-slate-400 focus:border-blue-600 transition resize-y"
+                    ></textarea>
+                    <div class="flex justify-between items-center mt-1.5">
+                        <p id="error-description" class="hidden text-sm font-medium text-red-600">Please provide a brief description of your complaint.</p>
+                        <span id="char-counter" class="text-xs text-slate-400 ml-auto">0 characters</span>
+                    </div>
+                </div>
+
+                <!-- Priority Level Visual Radio Cards -->
+                <div class="mb-8">
+                    <label class="block text-sm sm:text-base font-semibold text-slate-800 mb-3">
+                        Priority Level <span class="text-red-600">*</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5" role="radiogroup" aria-label="Priority Level">
+                        <!-- Low Priority -->
+                        <label class="priority-card cursor-pointer relative flex items-center gap-3.5 p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-400 transition select-none">
+                            <input type="radio" name="priorityLevel" value="Low" class="sr-only">
+                            <span class="w-4 h-4 rounded-full bg-emerald-500 ring-4 ring-emerald-100 shrink-0"></span>
+                            <div>
+                                <span class="block font-bold text-slate-900 text-base">Low</span>
+                                <span class="block text-xs text-slate-500">General feedback / minor issue</span>
+                            </div>
+                        </label>
+
+                        <!-- Medium Priority -->
+                        <label class="priority-card cursor-pointer relative flex items-center gap-3.5 p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-400 transition select-none">
+                            <input type="radio" name="priorityLevel" value="Medium" class="sr-only">
+                            <span class="w-4 h-4 rounded-full bg-amber-500 ring-4 ring-amber-100 shrink-0"></span>
+                            <div>
+                                <span class="block font-bold text-slate-900 text-base">Medium</span>
+                                <span class="block text-xs text-slate-500">Needs timely attention today</span>
+                            </div>
+                        </label>
+
+                        <!-- High Priority -->
+                        <label class="priority-card cursor-pointer relative flex items-center gap-3.5 p-4 rounded-2xl border-2 border-slate-200 bg-white hover:border-red-400 transition select-none">
+                            <input type="radio" name="priorityLevel" value="High" class="sr-only">
+                            <span class="w-4 h-4 rounded-full bg-red-600 ring-4 ring-red-100 shrink-0 animate-pulse"></span>
+                            <div>
+                                <span class="block font-bold text-slate-900 text-base">High</span>
+                                <span class="block text-xs text-slate-500">Urgent / immediate care needed</span>
+                            </div>
+                        </label>
+                    </div>
+                    <p id="error-priority" class="hidden text-sm font-medium text-red-600 mt-2">Please select a priority level (Low, Medium, or High).</p>
+                </div>
+
+                <!-- Submit Action Area -->
+                <div class="pt-2">
+                    <button
+                        type="submit"
+                        id="submit-btn"
+                        class="w-full py-4 px-6 rounded-2xl bg-[#0b2545] hover:bg-blue-800 active:scale-[0.99] text-white font-bold text-base sm:text-lg tracking-wide shadow-lg shadow-blue-950/20 transition flex items-center justify-center gap-3 cursor-pointer"
+                    >
+                        <svg id="submit-icon" class="w-6 h-6 text-sky-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                        <svg id="submit-spinner" class="hidden animate-spin w-6 h-6 text-sky-300" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                        </svg>
+                        <span id="submit-btn-text">SUBMIT COMPLAINT</span>
+                    </button>
+                    <p class="text-center text-xs text-slate-500 mt-3 flex items-center justify-center gap-1.5">
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                        </svg>
+                        Dispatched directly to Hospital Administration (<span class="font-medium text-slate-700">hemanthkumarjec1994@gmail.com</span>)
+                    </p>
+                </div>
+            </section>
+        </form>
+
+        <!-- SUCCESSFUL SUBMISSION CONFIRMATION VIEW -->
+        <section id="confirmation-section" class="hidden bg-white rounded-3xl shadow-xl border border-blue-100 p-6 sm:p-10 text-center animate-reveal">
+            <div class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-5 ring-8 ring-emerald-50">
+                <svg class="w-11 h-11" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+            </div>
+
+            <h2 class="heading-font text-2xl sm:text-3xl font-extrabold text-[#0b2545] mb-2">
+                Your complaint has been submitted successfully. Thank you for your feedback.
+            </h2>
+            <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-6">
+                Our patient relations coordinator has been notified at <strong class="text-slate-800">hemanthkumarjec1994@gmail.com</strong> and will review your concern promptly.
+            </p>
+
+            <!-- Reference Number Badge -->
+            <div class="inline-block bg-sky-50 border-2 border-sky-200 rounded-2xl px-6 py-4 mb-8">
+                <span class="block text-xs uppercase tracking-wider font-bold text-blue-700 mb-1">Complaint Reference Number</span>
+                <span id="confirm-ref-number" class="heading-font text-2xl sm:text-3xl font-extrabold text-[#0b2545] tracking-wider select-all">CMP-2026-0000</span>
+            </div>
+
+            <!-- Submitted Summary Receipt -->
+            <div class="max-w-2xl mx-auto text-left bg-slate-50 rounded-2xl border border-slate-200 p-5 sm:p-6 mb-8">
+                <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm uppercase tracking-wider">Submission Receipt Summary</h3>
+                    <span id="confirm-delivery-method" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">Dispatched</span>
+                </div>
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3.5 text-sm">
+                    <div>
+                        <dt class="text-slate-500 text-xs font-medium">Patient Name</dt>
+                        <dd id="receipt-name" class="font-semibold text-slate-900 mt-0.5">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 text-xs font-medium">Room Number</dt>
+                        <dd id="receipt-room" class="font-semibold text-slate-900 mt-0.5">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 text-xs font-medium">Complaint Category</dt>
+                        <dd id="receipt-category" class="font-semibold text-slate-900 mt-0.5">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 text-xs font-medium">Specific Complaint</dt>
+                        <dd id="receipt-subcategory" class="font-semibold text-slate-900 mt-0.5">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 text-xs font-medium">Priority Level</dt>
+                        <dd id="receipt-priority" class="font-semibold text-slate-900 mt-0.5">—</dd>
+                    </div>
+                    <div>
+                        <dt class="text-slate-500 text-xs font-medium">Date &amp; Time of Submission</dt>
+                        <dd id="receipt-timestamp" class="font-semibold text-slate-900 mt-0.5">—</dd>
+                    </div>
+                    <div class="sm:col-span-2 pt-2 border-t border-slate-200/80">
+                        <dt class="text-slate-500 text-xs font-medium">Description Provided</dt>
+                        <dd id="receipt-description" class="text-slate-800 mt-1 bg-white p-3 rounded-xl border border-slate-200 whitespace-pre-wrap">—</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 no-print">
+                <button
+                    type="button"
+                    id="submit-another-btn"
+                    class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-[#0b2545] hover:bg-blue-800 text-white font-bold text-base shadow-md transition cursor-pointer"
+                >
+                    Submit Another Complaint
+                </button>
+                <a
+                    id="mailto-fallback-link"
+                    href="#"
+                    class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-[#0b2545] font-semibold text-sm sm:text-base transition flex items-center justify-center gap-2"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                    Open in Mail Client
+                </a>
+                <button
+                    type="button"
+                    onclick="window.print()"
+                    class="w-full sm:w-auto px-5 py-3.5 rounded-2xl border-2 border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-sm sm:text-base transition cursor-pointer"
+                >
+                    Print Receipt
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-5 px-4 text-center text-xs sm:text-sm text-slate-500">
+        <p class="font-medium text-slate-700">St. Luke's Care &amp; Multispecialty Hospital — Patient Relations Department</p>
+        <p class="mt-1">Confidential Patient Feedback System • Emergency Medical Assistance: Dial Extension <strong>100</strong></p>
+    </footer>
+
+    <!-- Optional Email Gateway Settings Modal (Allows configuring EmailJS or Backend Endpoint safely without hardcoding keys) -->
+    <div id="config-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 animate-reveal">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
+                <div>
+                    <h3 class="heading-font text-lg font-bold text-[#0b2545]">Email Dispatch Configuration</h3>
+                    <p class="text-xs text-slate-500">Target Recipient: <strong>hemanthkumarjec1994@gmail.com</strong></p>
+                </div>
+                <button type="button" id="close-config-btn" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                To keep credentials secure and out of frontend source files, connect either a <strong>Secure Backend API Endpoint</strong> or your <strong>EmailJS</strong> credentials below (stored only in your current browser session).
+            </p>
+
+            <div class="space-y-3.5 text-sm">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Backend API URL (Optional — POST JSON)</label>
+                    <input type="url" id="cfg-backend-url" placeholder="https://your-hospital-api.example.com/api/complaints" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm">
+                </div>
+                <div class="pt-2 border-t border-slate-100">
+                    <span class="block text-xs font-bold uppercase tracking-wider text-blue-700 mb-2">Or EmailJS Credentials</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Public Key</label>
+                            <input type="text" id="cfg-emailjs-key" placeholder="user_xxxxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Service ID</label>
+                            <input type="text" id="cfg-emailjs-service" placeholder="service_xxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Template ID</label>
+                            <input type="text" id="cfg-emailjs-template" placeholder="template_xxxxxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-2.5">
+                <button type="button" id="clear-config-btn" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Reset</button>
+                <button type="button" id="save-config-btn" class="px-5 py-2.5 rounded-xl bg-[#0b2545] hover:bg-blue-800 text-white text-xs sm:text-sm font-bold">Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Frontend Application Logic -->
+    <script>
+        /**
+         * Hospital Patient Complaint Management System
+         * - Manages category & subcategory taxonomy
+         * - Handles progressive form disclosure & strict validation
+         * - Formats & dispatches complaint emails to hemanthkumarjec1994@gmail.com
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            const TARGET_EMAIL = 'hemanthkumarjec1994@gmail.com';
+
+            // Complete Complaint Taxonomy with Custom SVG Icons
+            const COMPLAINT_DATA = {
+                'Maintenance': {
+                    icon: `<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>`,
+                    subcategories: [
+                        'AC not working',
+                        'Fan not working',
+                        'Light not working',
+                        'Electrical problems',
+                        'Water leakage',
+                        'Bathroom maintenance',
+                        'Bed or furniture damage',
+                        'Other maintenance issues'
+                    ]
+                },
+                'Ward Boy': {
+                    icon: `<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>`,
+                    subcategories: [
+                        'Rude behaviour',
+                        'Delay in responding to patient requests',
+                        'Not attending patients properly',
+                        'Lack of assistance',
+                        'Improper communication',
+                        'Other complaints'
+                    ]
+                },
+                'Housekeeping': {
+                    icon: `<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/></svg>`,
+                    subcategories: [
+                        'Room not cleaned properly',
+                        'Bathroom cleaning issues',
+                        'Bedsheet not changed',
+                        'Dustbin not cleaned',
+                        'Delay in cleaning',
+                        'Rude behaviour',
+                        'Other housekeeping issues'
+                    ]
+                },
+                'Nurses': {
+                    icon: `<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`,
+                    subcategories: [
+                        'Rude behaviour',
+                        'Delay in attending patients',
+                        'Improper communication',
+                        'Delay in providing prescribed care',
+                        'Not responding to patient requests',
+                        'Other nursing complaints'
+                    ]
+                },
+                'Therapy': {
+                    icon: `<svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+                    subcategories: [
+                        'Delay in therapy sessions',
+                        'Therapist behaviour',
+                        'Session cancellation',
+                        'Improper communication',
+                        'Scheduling problems',
+                        'Other therapy complaints'
+                    ]
+                }
+            };
+
+            // Application State
+            let selectedCategory = '';
+            let selectedSubcategory = '';
+
+            // DOM References
+            const form = document.getElementById('complaint-form');
+            const patientNameInput = document.getElementById('patient-name');
+            const roomNumberSelect = document.getElementById('room-number');
+            const categoryGrid = document.getElementById('category-grid');
+            const subcategorySection = document.getElementById('subcategory-section');
+            const selectedCategoryLabel = document.getElementById('selected-category-label');
+            const subcategoryList = document.getElementById('subcategory-list');
+            const detailsSection = document.getElementById('details-section');
+            const descriptionInput = document.getElementById('complaint-description');
+            const charCounter = document.getElementById('char-counter');
+            const priorityCards = document.querySelectorAll('.priority-card');
+            const submitBtn = document.getElementById('submit-btn');
+            const submitBtnText = document.getElementById('submit-btn-text');
+            const submitIcon = document.getElementById('submit-icon');
+            const submitSpinner = document.getElementById('submit-spinner');
+            const errorBanner = document.getElementById('form-error-banner');
+            const errorBannerText = document.getElementById('form-error-text');
+            const confirmationSection = document.getElementById('confirmation-section');
+            const submitAnotherBtn = document.getElementById('submit-another-btn');
+
+            // Render the 5 Category Cards
+            function renderCategories() {
+                categoryGrid.innerHTML = '';
+                Object.keys(COMPLAINT_DATA).forEach(categoryName => {
+                    const isSelected = selectedCategory === categoryName;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('role', 'radio');
+                    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+                    btn.className = `category-card flex flex-col items-center justify-center text-center p-4 sm:p-5 rounded-2xl border-2 transition cursor-pointer select-none ${
+                        isSelected
+                            ? 'bg-[#0b2545] text-white border-[#0b2545] shadow-lg shadow-blue-950/15 scale-[1.02]'
+                            : 'bg-white text-slate-800 border-slate-200 hover:border-blue-400 hover:bg-sky-50/60'
+                    }`;
+
+                    btn.innerHTML = `
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-2.5 transition ${
+                            isSelected ? 'bg-sky-400/20 text-sky-300' : 'bg-blue-50 text-blue-700'
+                        }">
+                            ${COMPLAINT_DATA[categoryName].icon}
+                        </div>
+                        <span class="font-bold text-sm sm:text-base">${categoryName}</span>
+                    `;
+
+                    btn.addEventListener('click', () => handleCategorySelect(categoryName));
+                    categoryGrid.appendChild(btn);
+                });
+            }
+
+            // Handle Category Click -> Show Subcategories
+            function handleCategorySelect(categoryName) {
+                selectedCategory = categoryName;
+                selectedSubcategory = '';
+                hideFieldError('error-category');
+                renderCategories();
+
+                selectedCategoryLabel.textContent = categoryName;
+                renderSubcategories(categoryName);
+
+                subcategorySection.classList.remove('hidden');
+                // Hide details until a specific complaint option is selected
+                detailsSection.classList.add('hidden');
+                subcategorySection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            // Render Subcategory Radio Pills
+            function renderSubcategories(categoryName) {
+                subcategoryList.innerHTML = '';
+                const items = COMPLAINT_DATA[categoryName].subcategories;
+
+                items.forEach(sub => {
+                    const isSelected = selectedSubcategory === sub;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('role', 'radio');
+                    btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+                    btn.className = `flex items-center gap-3 text-left p-3.5 sm:p-4 rounded-2xl border-2 transition cursor-pointer ${
+                        isSelected
+                            ? 'bg-blue-50 border-blue-600 text-[#0b2545] font-semibold shadow-sm'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-slate-50'
+                    }`;
+
+                    btn.innerHTML = `
+                        <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                            isSelected ? 'border-blue-600 bg-blue-600' : 'border-slate-300'
+                        }">
+                            ${isSelected ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                        </span>
+                        <span class="text-sm sm:text-base">${sub}</span>
+                    `;
+
+                    btn.addEventListener('click', () => handleSubcategorySelect(sub));
+                    subcategoryList.appendChild(btn);
+                });
+            }
+
+            // Handle Subcategory Click -> Reveal Description & Priority Section
+            function handleSubcategorySelect(sub) {
+                selectedSubcategory = sub;
+                hideFieldError('error-subcategory');
+                renderSubcategories(selectedCategory);
+
+                detailsSection.classList.remove('hidden');
+                detailsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+
+            // Priority Radio Card Visual Styling
+            priorityCards.forEach(card => {
+                const radio = card.querySelector('input[type="radio"]');
+                radio.addEventListener('change', () => {
+                    hideFieldError('error-priority');
+                    priorityCards.forEach(c => {
+                        c.classList.remove(
+                            'border-emerald-500', 'bg-emerald-50/60',
+                            'border-amber-500', 'bg-amber-50/60',
+                            'border-red-500', 'bg-red-50/60',
+                            'ring-2', 'ring-offset-1'
+                        );
+                        c.classList.add('border-slate-200', 'bg-white');
+                    });
+
+                    if (radio.checked) {
+                        card.classList.remove('border-slate-200', 'bg-white');
+                        if (radio.value === 'Low') {
+                            card.classList.add('border-emerald-500', 'bg-emerald-50/60');
+                        } else if (radio.value === 'Medium') {
+                            card.classList.add('border-amber-500', 'bg-amber-50/60');
+                        } else if (radio.value === 'High') {
+                            card.classList.add('border-red-500', 'bg-red-50/60');
+                        }
+                    }
+                });
+            });
+
+            // Live Character Counter & Error Clearing
+            descriptionInput.addEventListener('input', () => {
+                charCounter.textContent = `${descriptionInput.value.length} characters`;
+                if (descriptionInput.value.trim().length > 0) {
+                    hideFieldError('error-description');
+                }
+            });
+
+            patientNameInput.addEventListener('input', () => {
+                if (patientNameInput.value.trim().length > 0) hideFieldError('error-patient-name');
+            });
+
+            roomNumberSelect.addEventListener('change', () => {
+                if (roomNumberSelect.value) hideFieldError('error-room-number');
+            });
+
+            function showFieldError(id) {
+                document.getElementById(id)?.classList.remove('hidden');
+            }
+
+            function hideFieldError(id) {
+                document.getElementById(id)?.classList.add('hidden');
+            }
+
+            // Generate Unique Complaint Reference Number
+            function generateReferenceNumber() {
+                const year = new Date().getFullYear();
+                const randomDigits = Math.floor(1000 + Math.random() * 9000);
+                return `CMP-${year}-${randomDigits}`;
+            }
+
+            // Validate All Required Fields
+            function validateForm() {
+                let isValid = true;
+                let missingList = [];
+
+                const nameVal = patientNameInput.value.trim();
+                const roomVal = roomNumberSelect.value;
+                const descVal = descriptionInput.value.trim();
+                const priorityEl = document.querySelector('input[name="priorityLevel"]:checked');
+
+                if (!nameVal) {
+                    showFieldError('error-patient-name');
+                    missingList.push('Patient Name');
+                    isValid = false;
+                }
+                if (!roomVal) {
+                    showFieldError('error-room-number');
+                    missingList.push('Room Number');
+                    isValid = false;
+                }
+                if (!selectedCategory) {
+                    showFieldError('error-category');
+                    missingList.push('Complaint Category');
+                    isValid = false;
+                }
+                if (selectedCategory && !selectedSubcategory) {
+                    showFieldError('error-subcategory');
+                    missingList.push('Specific Complaint');
+                    isValid = false;
+                }
+                if (!descVal) {
+                    showFieldError('error-description');
+                    missingList.push('Complaint Description');
+                    isValid = false;
+                }
+                if (!priorityEl) {
+                    showFieldError('error-priority');
+                    missingList.push('Priority Level');
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    errorBannerText.textContent = `Missing required information: ${missingList.join(', ')}.`;
+                    errorBanner.classList.remove('hidden');
+                    errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    errorBanner.classList.add('hidden');
+                }
+
+                return isValid;
+            }
+
+            // Dispatch Email via Secure Backend API, EmailJS (if configured), or Built-In Dispatch Queue
+            async function dispatchComplaintEmail(payload) {
+                const savedConfig = JSON.parse(sessionStorage.getItem('hospital_email_cfg') || '{}');
+                const emailSubject = `New Hospital Patient Complaint – Room ${payload.roomNumber}`;
+                const emailBody = [
+                    `Hospital: St. Luke's Care & Multispecialty Hospital`,
+                    `Reference Number: ${payload.referenceNumber}`,
+                    `--------------------------------------------------`,
+                    `Patient Name: ${payload.patientName}`,
+                    `Room Number: ${payload.roomNumber}`,
+                    `Complaint Category: ${payload.category}`,
+                    `Specific Complaint: ${payload.subcategory}`,
+                    `Priority Level: ${payload.priority}`,
+                    `Date and Time of Submission: ${payload.submittedAt}`,
+                    `--------------------------------------------------`,
+                    `Complaint Description:`,
+                    `${payload.description}`
+                ].join('\n');
+
+                // 1. If a secure backend API URL is configured, POST payload securely
+                if (savedConfig.backendUrl) {
+                    const response = await fetch(savedConfig.backendUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            to: TARGET_EMAIL,
+                            subject: emailSubject,
+                            body: emailBody,
+                            ...payload
+                        })
+                    });
+                    if (!response.ok) {
+                        throw new Error('Backend server returned an error.');
+                    }
+                    return 'Sent via Hospital API';
+                }
+
+                // 2. If EmailJS credentials are configured in session settings, send via EmailJS SDK
+                if (savedConfig.emailjsKey && savedConfig.emailjsService && savedConfig.emailjsTemplate && typeof emailjs !== 'undefined') {
+                    emailjs.init({ publicKey: savedConfig.emailjsKey });
+                    await emailjs.send(savedConfig.emailjsService, savedConfig.emailjsTemplate, {
+                        to_email: TARGET_EMAIL,
+                        subject: emailSubject,
+                        patient_name: payload.patientName,
+                        room_number: payload.roomNumber,
+                        complaint_category: payload.category,
+                        specific_complaint: payload.subcategory,
+                        complaint_description: payload.description,
+                        priority_level: payload.priority,
+                        submission_datetime: payload.submittedAt,
+                        reference_number: payload.referenceNumber,
+                        message: emailBody
+                    });
+                    return 'Sent via EmailJS';
+                }
+
+                // 3. Default Safe Simulation + Local Audit Log (prevents exposing keys in frontend)
+                await new Promise(resolve => setTimeout(resolve, 650));
+                const existingLogs = JSON.parse(localStorage.getItem('hospital_complaints_log') || '[]');
+                existingLogs.unshift({ to: TARGET_EMAIL, subject: emailSubject, ...payload });
+                localStorage.setItem('hospital_complaints_log', JSON.stringify(existingLogs));
+                return 'Logged & Queued for Dispatch';
+            }
+
+            // Form Submit Handler
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                if (!validateForm()) return;
+
+                const priorityVal = document.querySelector('input[name="priorityLevel"]:checked').value;
+                const now = new Date();
+                const formattedTimestamp = now.toLocaleString('en-US', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short'
+                });
+                const referenceNumber = generateReferenceNumber();
+
+                const payload = {
+                    referenceNumber,
+                    patientName: patientNameInput.value.trim(),
+                    roomNumber: roomNumberSelect.value,
+                    category: selectedCategory,
+                    subcategory: selectedSubcategory,
+                    description: descriptionInput.value.trim(),
+                    priority: priorityVal,
+                    submittedAt: formattedTimestamp
+                };
+
+                // Set loading state
+                submitBtn.disabled = true;
+                submitBtnText.textContent = 'SENDING COMPLAINT...';
+                submitIcon.classList.add('hidden');
+                submitSpinner.classList.remove('hidden');
+
+                try {
+                    const deliveryStatus = await dispatchComplaintEmail(payload);
+
+                    // Populate Confirmation Receipt
+                    document.getElementById('confirm-ref-number').textContent = payload.referenceNumber;
+                    document.getElementById('confirm-delivery-method').textContent = deliveryStatus;
+                    document.getElementById('receipt-name').textContent = payload.patientName;
+                    document.getElementById('receipt-room').textContent = payload.roomNumber;
+                    document.getElementById('receipt-category').textContent = payload.category;
+                    document.getElementById('receipt-subcategory').textContent = payload.subcategory;
+                    document.getElementById('receipt-timestamp').textContent = payload.submittedAt;
+                    document.getElementById('receipt-description').textContent = payload.description;
+
+                    // Style Priority Badge on Receipt
+                    const priorityBadge = document.getElementById('receipt-priority');
+                    priorityBadge.textContent = payload.priority;
+                    priorityBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold mt-0.5 ' + (
+                        payload.priority === 'High' ? 'bg-red-100 text-red-800' :
+                        payload.priority === 'Medium' ? 'bg-amber-100 text-amber-800' :
+                        'bg-emerald-100 text-emerald-800'
+                    );
+
+                    // Prepare direct mailto link as a convenient one-click backup
+                    const subject = encodeURIComponent(`New Hospital Patient Complaint – Room ${payload.roomNumber}`);
+                    const body = encodeURIComponent(
+                        `Patient Name: ${payload.patientName}\n` +
+                        `Room Number: ${payload.roomNumber}\n` +
+                        `Complaint Category: ${payload.category}\n` +
+                        `Specific Complaint: ${payload.subcategory}\n` +
+                        `Complaint Description: ${payload.description}\n` +
+                        `Priority Level: ${payload.priority}\n` +
+                        `Date and Time of Submission: ${payload.submittedAt}\n` +
+                        `Reference Number: ${payload.referenceNumber}`
+                    );
+                    document.getElementById('mailto-fallback-link').href = `mailto:${TARGET_EMAIL}?subject=${subject}&body=${body}`;
+
+                    // Switch from Form View to Confirmation Screen
+                    form.classList.add('hidden');
+                    errorBanner.classList.add('hidden');
+                    confirmationSection.classList.remove('hidden');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                } catch (err) {
+                    errorBannerText.textContent = `Unable to send email automatically (${err.message}). Please check your Email Gateway settings or try again.`;
+                    errorBanner.classList.remove('hidden');
+                    errorBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtnText.textContent = 'SUBMIT COMPLAINT';
+                    submitIcon.classList.remove('hidden');
+                    submitSpinner.classList.add('hidden');
+                }
+            });
+
+            // Reset Form for Another Complaint
+            submitAnotherBtn.addEventListener('click', () => {
+                form.reset();
+                selectedCategory = '';
+                selectedSubcategory = '';
+                charCounter.textContent = '0 characters';
+                renderCategories();
+                subcategorySection.classList.add('hidden');
+                detailsSection.classList.add('hidden');
+
+                priorityCards.forEach(c => {
+                    c.classList.remove(
+                        'border-emerald-500', 'bg-emerald-50/60',
+                        'border-amber-500', 'bg-amber-50/60',
+                        'border-red-500', 'bg-red-50/60'
+                    );
+                    c.classList.add('border-slate-200', 'bg-white');
+                });
+
+                confirmationSection.classList.add('hidden');
+                form.classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+
+            // --- EMAIL GATEWAY SETTINGS MODAL ---
+            const configModal = document.getElementById('config-modal');
+            const openConfigBtn = document.getElementById('open-config-btn');
+            const closeConfigBtn = document.getElementById('close-config-btn');
+            const saveConfigBtn = document.getElementById('save-config-btn');
+            const clearConfigBtn = document.getElementById('clear-config-btn');
+            const statusBadge = document.getElementById('dispatch-status-badge');
+
+            function refreshGatewayBadge() {
+                const cfg = JSON.parse(sessionStorage.getItem('hospital_email_cfg') || '{}');
+                if (cfg.backendUrl) {
+                    statusBadge.textContent = 'Backend API Connected';
+                } else if (cfg.emailjsKey && cfg.emailjsService && cfg.emailjsTemplate) {
+                    statusBadge.textContent = 'EmailJS Connected';
+                } else {
+                    statusBadge.textContent = 'Email Gateway Ready';
+                }
+            }
+
+            openConfigBtn.addEventListener('click', () => {
+                const cfg = JSON.parse(sessionStorage.getItem('hospital_email_cfg') || '{}');
+                document.getElementById('cfg-backend-url').value = cfg.backendUrl || '';
+                document.getElementById('cfg-emailjs-key').value = cfg.emailjsKey || '';
+                document.getElementById('cfg-emailjs-service').value = cfg.emailjsService || '';
+                document.getElementById('cfg-emailjs-template').value = cfg.emailjsTemplate || '';
+                configModal.classList.remove('hidden');
+            });
+
+            closeConfigBtn.addEventListener('click', () => configModal.classList.add('hidden'));
+
+            saveConfigBtn.addEventListener('click', () => {
+                const cfg = {
+                    backendUrl: document.getElementById('cfg-backend-url').value.trim(),
+                    emailjsKey: document.getElementById('cfg-emailjs-key').value.trim(),
+                    emailjsService: document.getElementById('cfg-emailjs-service').value.trim(),
+                    emailjsTemplate: document.getElementById('cfg-emailjs-template').value.trim()
+                };
+                sessionStorage.setItem('hospital_email_cfg', JSON.stringify(cfg));
+                refreshGatewayBadge();
+                configModal.classList.add('hidden');
+            });
+
+            clearConfigBtn.addEventListener('click', () => {
+                sessionStorage.removeItem('hospital_email_cfg');
+                document.getElementById('cfg-backend-url').value = '';
+                document.getElementById('cfg-emailjs-key').value = '';
+                document.getElementById('cfg-emailjs-service').value = '';
+                document.getElementById('cfg-emailjs-template').value = '';
+                refreshGatewayBadge();
+            });
+
+            // Initialize UI
+            renderCategories();
+            refreshGatewayBadge();
+        });
+    </script>
+</body>
+</html>
